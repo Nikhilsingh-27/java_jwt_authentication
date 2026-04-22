@@ -21,7 +21,6 @@ public class ProductMapper {
         product.setName(productDTO.getName());
         product.setDescription(productDTO.getDescription());
         product.setPrice(productDTO.getPrice());
-        product.setCategory(product.getCategory());
         return product;
     }
 }
