@@ -30,13 +30,27 @@ public class SecurityConfig {
     private UserDetailsService userDetailsService;
 
     @Autowired
+    private PasswordEncoder passwordEncoder;
+
+    @Autowired
     private JwtRequestFilter jwtRequestFilter;
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http)throws Exception{
-        http.csrf(csrf->csrf.disable())
+        http
+                .csrf(csrf->csrf.disable())
                 .authorizeHttpRequests(request->{
                     request.requestMatchers("/user/register","/user/login").permitAll();
                     request.requestMatchers(HttpMethod.GET,"/api/**").permitAll();
+                    request.requestMatchers("/uploads/**").permitAll();
+
+                    // --- Example of URL-Level Restriction ---
+                    // Any URL starting with /api/admin/ requires ROLE_ADMIN
+                    request.requestMatchers("/api/admin/**").hasAuthority("ROLE_ADMIN");
+
+                    // --- Example of Multiple Roles (URL-Level) ---
+                    // Any URL starting with /api/management/ requires ROLE_ADMIN OR ROLE_MANAGER
+                    request.requestMatchers("/api/management/**").hasAnyAuthority("ROLE_ADMIN", "ROLE_MANAGER");
+
                     request.anyRequest().authenticated();
                 }).authenticationProvider(authenticationProvider())
                 .sessionManagement(session ->session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
@@ -46,10 +60,7 @@ public class SecurityConfig {
         return http.build();
     }
 
-    @Bean
-    public PasswordEncoder passwordEncoder(){
-        return new BCryptPasswordEncoder();
-    }
+
 
 
     //    @Bean
@@ -74,7 +85,7 @@ public class SecurityConfig {
     public AuthenticationProvider authenticationProvider(){
         DaoAuthenticationProvider provider = new DaoAuthenticationProvider();
 
-        provider.setPasswordEncoder(new BCryptPasswordEncoder(12));
+        provider.setPasswordEncoder(passwordEncoder);
         provider.setUserDetailsService(userDetailsService);
         return provider;
     }
